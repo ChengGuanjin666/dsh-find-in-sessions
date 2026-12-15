@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.1 — 2026-12-15
+
+### 修复
+
+- **全局检索没有按工作区合并**：同一工作区下的多个会话各占一行，且行标题都是工作区目录名（`cwd` 尾段），出现多个无法区分的 `daylife` 行。现在全局结果改为三级结构：**工作区 → 会话 → 命中**。
+  - 第一级按会话 header 的 `cwd` 合并同一工作区的会话，计数为工作区内命中总和、时间为最新命中时间；没有 `cwd` 的会话归入「未知工作区」。
+  - 第二级为会话，标题优先取日志里 `session/title` 事件的标题（索引 `sessions` 表新增 `title` 列，`INDEX_VERSION` 升到 2，旧索引自动重建一次）；没有标题时退回「工作区名 · 短 id」，保证同一工作区下多个会话仍可区分。
+  - ↑↓ / F3 自动展开时同时展开工作区与会话两层；会话的「显示全部 N 条」入口保留在第二级行。
+
+## 0.3.0 — 2026-12-15
+
+### 适配 DSH 0.3.0
+
+- `/session-search` 路由改为在 `webServer.register()` 声明 `auth: 'required'`，由宿主的 `webserver/authorize` 统一做 Host/Origin 信任检查和会话凭据鉴权；删除对 `connection.requestRejection()` 的手动调用（DSH 0.3.0 已移除该 API）。
+- `engines.dsh` 调整为 `>=0.3.0-rc.2 <0.4.0-0`，`engines.node` 与 DSH 0.3.0 对齐为 `^24.22.3 || >=26.13.1`。0.2.x 宿主不再在兼容范围内。
+- 核对 0.3.0 合约：`sessionPersistence` 的 `list / stat / open`、`session/event` / `session/created` / `session/disposed`、`ctx.sessions.binding`、`uiWorkspace.openSession`、`slots.register` 均保留；跳转依赖的 DOM 属性仍存在。
+- 前置依赖 `dsh-better-sidebar` 需使用支持 DSH 0.3.0 的版本（本机 0.35.1 仍提供 `registerTab`）。
+
 ## 0.2.6 — 2026-11-27
 
 > 0.2.5 没有单独发布过，它的改动（事件驱动）与 0.2.6 一起在这个版本上线。

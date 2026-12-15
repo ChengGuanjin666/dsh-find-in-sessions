@@ -7,7 +7,7 @@ DeepSeek Harness 插件：跨会话检索历史对话的正文与工具输出，
 | | 触发 | 检索范围 | ↑↓ 的行为 | 落点 |
 |---|---|---|---|---|
 | 会话内检索 | `Ctrl+F` | 当前这一个对话 | 边选边跳 | 就地高亮 |
-| 全局检索 | **双击 `Ctrl`** | 所有历史会话，按会话分组 | 只移动选中，`Enter` 才过去 | 侧栏预览 |
+| 全局检索 | **双击 `Ctrl`** | 所有历史会话，按工作区 → 会话分组 | 只移动选中，`Enter` 才过去 | 侧栏预览 |
 
 输入框的 placeholder 会写明当前是「搜索当前对话」还是「搜索所有会话」。
 
@@ -76,11 +76,11 @@ dsh plugin --profile web add D:\DSH\创造模式\dsh-find-in-sessions
 
 | | 要求 |
 |---|---|
-| DeepSeek Harness | **`>=0.2.2-rc.1 <0.3.0-0`**，见下方「已实测的版本」 |
-| Node.js | **≥ 24.9.0**（`node:sqlite`，与 dsh 本体一致） |
-| **前置依赖** | **`dsh-better-sidebar` ≥ 0.30.0** —— 全局检索、工具检索、超大会话三类的落点全部是它的侧栏预览 |
+| DeepSeek Harness | **`>=0.3.0-rc.2 <0.4.0-0`**，见下方「已实测的版本」 |
+| Node.js | **`^24.22.3 \|\| >=26.13.1`**（与 DSH 0.3.0 的 engines 对齐） |
+| **前置依赖** | **`dsh-better-sidebar`** —— 需要支持 DSH 0.3.0 的版本（本机 0.35.1）；全局检索、工具检索、超大会话三类的落点全部是它的侧栏预览 |
 
-范围同时写在 `package.json` 的 `engines.dsh` 里。DSH 的插件兼容性检查优先读这个字段（没有它才回退到 `peerDependencies`），所以装到区间外的版本会在安装或启动时被直接拒绝，而不是加载后静默退化。上界是 `0.3.0-0` 而不是 `0.3.0`：`<0.3.0` 在 `includePrerelease` 下会放行 `0.3.0-rc.1` 这类预发布版。
+范围同时写在 `package.json` 的 `engines.dsh` 里。DSH 的插件兼容性检查优先读这个字段（没有它才回退到 `peerDependencies`），所以装到区间外的版本会在安装或启动时被直接拒绝，而不是加载后静默退化。上界用 `0.4.0-0` 避免 `includePrerelease` 误放行下一大版本的预发布；下界从 `0.3.0-rc.2` 起，因为本版依赖 0.3.0 的 WebServer `auth` 鉴权策略。
 
 **已实测的版本**：
 
@@ -88,11 +88,12 @@ dsh plugin --profile web add D:\DSH\创造模式\dsh-find-in-sessions
 |---|---|
 | 0.2.2-rc.1 | 当时版本实测通过 |
 | 0.2.2-rc.5 | 0.2.3 逐项核对宿主契约后实测通过 |
+| 0.3.0-rc.2 | 适配 WebServer `auth: 'required'` 与现有客户端 API；待宿主内浏览器端回归 |
 | 0.2.2-rc.2 / rc.3 / rc.4 | 未单独实测；同期 DSH 升级指南只有 `deepseek-refusal-code`（LLM 层）和 `web-search-deepseek-model-default` 两条，未涉及本插件依赖的 API 与 DOM |
 
 `dsh-better-sidebar` 没装的话插件不会报错，但**只剩一半功能**：会话内检索照常跳转高亮，全局检索退化成"跳到那个会话"、工具检索直接没有落点、目标在窗口外的命中两样都不行。所以按前置依赖对待，先装它。
 
-**区间下界为什么不能再低**：插件依赖宿主内部实现——`[data-conversation-session]` / `[data-chat-turn]` / `[data-chat-node-key]` / `[data-chat-call-id]` 等 DOM 属性、`sessionPersistence` 的 `list / stat / open`、`webServer.register`、`ISession.loadThrough`。这些都没有稳定性契约，0.2.1 及更早没有 `webServer.register` 与 `ISession.loadThrough` 的现有形态。宿主升级后若面板打不开或跳转落空，先查这几处。
+**区间下界为什么是 0.3.0-rc.2**：插件依赖宿主内部实现——`[data-conversation-session]` / `[data-chat-turn]` / `[data-chat-node-key]` / `[data-chat-call-id]` 等 DOM 属性、`sessionPersistence` 的 `list / stat / open`、`webServer.register`、`ISession.loadThrough`。这些都没有稳定性契约。0.3.0 起 `webServer.register` 的 `auth: 'required'` 统一做 Host/Origin 信任检查和会话凭据校验；插件不再手动调用已在 0.3.0 移除的 `connection.requestRejection`，因此停止支持 0.2.x 宿主。宿主升级后若面板打不开或跳转落空，先查这几处。
 
 ## 已知限制
 
